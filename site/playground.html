@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LSN22 — พื้นที่ทดสอบ</title>
+<!--
+  ==========================================================
+  พื้นที่ทดสอบสำหรับผู้เรียน (playground)
+  ----------------------------------------------------------
+  - ไฟล์นี้แยกจากแดชบอร์ดหลัก (index.html) 100%
+    แก้พัง ก็พังแค่แท็บ "ทดสอบ" — แท็บอื่นไม่โดน
+  - ข้อมูลอ่านจาก Google Sheet ตัวจริง แบบอ่านอย่างเดียว
+    (ไม่มีทางเขียนกลับไปที่ Sheet จากไฟล์นี้)
+  - จุดที่ลองแก้ได้ มีป้าย  [ลองแก้]  กำกับไว้
+  ==========================================================
+-->
+<style>
+  :root{
+    /* [ลองแก้] สีธีม — เปลี่ยนแล้วรีเฟรชดู */
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1d2638; --line:#2a3650;
+    --txt:#e8edf6; --muted:#94a3bc; --accent:#4f8cff; --accent2:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif;font-size:14px}
+  .wrap{padding:4px 2px 24px}
+  .note{background:var(--panel);border:1px dashed var(--accent);border-radius:12px;padding:12px 14px;color:var(--muted);font-size:13px;margin-bottom:16px}
+  .note b{color:var(--txt)}
+  h3{margin:20px 0 10px;font-size:15px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+  .card .lbl{color:var(--muted);font-size:12.5px}
+  .card .val{font-size:28px;font-weight:700;margin-top:4px}
+  .card .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}
+  th{background:var(--panel2);color:var(--muted);font-weight:600}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600}
+  .ok{background:rgba(34,197,94,.15);color:#4ade80}
+  .no{background:rgba(148,163,188,.12);color:var(--muted)}
+  #status{color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="note">
+    <b>พื้นที่ทดสอบ</b> — หน้านี้ไว้ให้ผู้เรียนฝึกแก้โค้ด ข้อมูลเป็นของจริงจาก Google Sheet (อ่านอย่างเดียว)
+    แก้ที่ไฟล์ <code>site/playground.html</code> เท่านั้น แท็บอื่นของแดชบอร์ดจะไม่ได้รับผลกระทบ
+  </div>
+
+  <!-- [ลองแก้] เปลี่ยนหัวข้อ / เพิ่มการ์ดใหม่ -->
+  <h3>ตัวอย่างที่ 1: การ์ดตัวเลข</h3>
+  <div class="cards" id="cards"></div>
+
+  <!-- [ลองแก้] เปลี่ยนจำนวนแถว หรือเพิ่มคอลัมน์ในตาราง -->
+  <h3>ตัวอย่างที่ 2: ตารางห้อง (20 ห้องแรก)</h3>
+  <table>
+    <thead><tr id="thead"></tr></thead>
+    <tbody id="tbody"><tr><td>กำลังโหลด...</td></tr></tbody>
+  </table>
+
+  <div id="status"></div>
+</div>
+
+<script>
+// ---------- ตั้งค่า (ไม่ต้องแก้) ----------
+const SHEET_ID = "11UzkjrqpPN_QMMM5UyoUzGCV3SUc3jMs3yK671qnmg0";
+const GID = "980438913";
+// แถว 1 ของ Sheet เป็นแถวสรุป หัวคอลัมน์จริงอยู่แถว 2 จึงเริ่มอ่านที่ A2
+// ใช้วิธี JSONP (แทรก <script>) แบบเดียวกับแดชบอร์ดหลัก เพราะ Google Sheet ไม่ยอมให้ fetch ข้ามโดเมนตรงๆ
+function sheetUrl(cb) {
+  return "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?gid=" + GID +
+    "&tqx=out:json;responseHandler:" + cb + "&headers=1&range=A2:BZ2000&t=" + Date.now();
+}
+
+// ---------- [ลองแก้] การ์ดที่จะแสดง ----------
+// label = ข้อความบนการ์ด, count = ฟังก์ชันนับ (row = ข้อมูลห้อง 1 แถว)
+const CARDS = [
+  { label: "ห้องทั้งหมด",     count: rows => rows.length },
+  { label: "อาคาร A",         count: rows => rows.filter(r => r["อาคาร"] === "A").length },
+  { label: "อาคาร B",         count: rows => rows.filter(r => r["อาคาร"] === "B").length },
+  { label: "ผ่าน QA PASS",    count: rows => rows.filter(r => r["สถานะ QA PASS"] === "QA PASS").length },
+  // ลองเพิ่มการ์ด เช่น
+  // { label: "ขายแล้ว", count: rows => rows.filter(r => r["SOLD / UNSOLD"] === "SOLD").length },
+];
+
+// ---------- [ลองแก้] คอลัมน์ในตาราง (ใช้ชื่อหัวคอลัมน์ใน Sheet ให้ตรงทุกตัวอักษร) ----------
+const TABLE_COLS = ["ROOM", "FLOOR", "สถานะ QA PASS", "SOLD / UNSOLD"];
+const TABLE_ROWS = 20;
+
+// ---------- โหลดข้อมูลจาก Sheet ----------
+function loadRows() {
+  return new Promise((resolve, reject) => {
+    const cb = "__pg" + Date.now();
+    const sc = document.createElement("script");
+    const done = () => { delete window[cb]; sc.remove(); };
+    const timer = setTimeout(() => { done(); reject(new Error("หมดเวลา (Sheet อาจไม่ได้แชร์แบบ Anyone with link)")); }, 15000);
+    window[cb] = json => {
+      clearTimeout(timer); done();
+      const heads = json.table.cols.map(c => (c.label || "").trim());
+      resolve(json.table.rows
+        .map(r => {
+          const o = {};
+          heads.forEach((h, i) => {
+            const c = r.c[i];
+            o[h] = c ? String(c.f ?? c.v ?? "").trim() : "";
+          });
+          return o;
+        })
+        .filter(o => o["ROOM"])); // ตัดแถวว่างทิ้ง
+    };
+    sc.onerror = () => { clearTimeout(timer); done(); reject(new Error("เชื่อมต่อ Google Sheet ไม่ได้")); };
+    sc.src = sheetUrl(cb);
+    document.head.appendChild(sc);
+  });
+}
+
+// ---------- วาดหน้าจอ ----------
+function render(rows) {
+  document.getElementById("cards").innerHTML = CARDS.map(c => {
+    const n = c.count(rows);
+    const pct = rows.length ? Math.round(n / rows.length * 100) : 0;
+    return `<div class="card"><div class="lbl">${c.label}</div>
+            <div class="val">${n}</div><div class="sub">${pct}% ของทั้งหมด</div></div>`;
+  }).join("");
+
+  document.getElementById("thead").innerHTML = TABLE_COLS.map(h => `<th>${h}</th>`).join("");
+  document.getElementById("tbody").innerHTML = rows.slice(0, TABLE_ROWS).map(r =>
+    "<tr>" + TABLE_COLS.map(h => {
+      const v = r[h] ?? "";
+      if (h === "สถานะ QA PASS") return `<td><span class="badge ${v === "QA PASS" ? "ok" : "no"}">${v || "-"}</span></td>`;
+      return `<td>${v || "-"}</td>`;
+    }).join("") + "</tr>"
+  ).join("");
+}
+
+// ---------- บอกหน้าหลักให้ปรับความสูงกรอบ (ไม่ต้องแก้) ----------
+function reportHeight() {
+  try { parent.postMessage({ lsnPlayground: true, h: document.documentElement.scrollHeight }, location.origin); } catch (e) {}
+}
+new ResizeObserver(reportHeight).observe(document.body);
+
+loadRows()
+  .then(rows => {
+    render(rows);
+    document.getElementById("status").textContent =
+      "โหลดข้อมูลสด " + rows.length + " ห้อง เมื่อ " + new Date().toLocaleString("th-TH");
+  })
+  .catch(err => {
+    document.getElementById("tbody").innerHTML = `<tr><td style="color:#f87171">โหลดข้อมูลไม่สำเร็จ: ${err.message}</td></tr>`;
+  })
+  .finally(reportHeight);
+</script>
+</body>
+</html>
