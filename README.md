@@ -17,7 +17,13 @@ backend/
   scheduler/      Worker lsn22-scheduler (cron 0,30 * * * *) เรียก /__cron ของ Pages
 ```
 
-## Deploy (PowerShell)
+## Deploy
+
+**อัตโนมัติ:** push เข้า `main` → GitHub Actions deploy ให้เอง
+(`site/**` → Pages, `backend/scheduler/**` → Worker) ต้องมี repo secret `CLOUDFLARE_API_TOKEN`
+(สิทธิ์ Cloudflare Pages: Edit + Workers Scripts: Edit) — สั่งรันเองได้ที่แท็บ Actions → Run workflow
+
+**สำรอง (PowerShell):**
 
 ```powershell
 # เว็บ

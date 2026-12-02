@@ -1,0 +1,27 @@
+name: Deploy scheduler (Cloudflare Worker)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/scheduler/**"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip (no CLOUDFLARE_API_TOKEN secret yet)
+        if: env.CF_TOKEN == ''
+        run: echo "::warning::CLOUDFLARE_API_TOKEN not set - deploy skipped"
+      - name: Deploy lsn22-scheduler
+        if: env.CF_TOKEN != ''
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: 8220248b6922f86f250cd6920f2b65a4
+          workingDirectory: backend/scheduler
+          command: deploy
