@@ -1,0 +1,10 @@
+name = "lsn22-scheduler"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[triggers]
+crons = ["0,30 * * * *"]   # every :00 and :30 (UTC). Endpoint decides what is due.
+
+[vars]
+PAGES_URL = "https://lsn22-handover.pages.dev"
+# secret (do NOT put here): CRON_SECRET  -> set via: wrangler secret put CRON_SECRET

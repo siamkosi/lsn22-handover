@@ -1,0 +1,9 @@
+.wrangler/
+.claude/
+node_modules/
+.dev.vars
+.env
+*.bak
+*.xlsx
+_patch*.py
+progress_log.csv
